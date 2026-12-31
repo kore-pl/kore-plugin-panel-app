@@ -1,0 +1,37 @@
+{
+  "id": "panel-app",
+  "name": "App 管理面板",
+  "version": "0.1.0",
+  "protocol": "kore.plugin.v1",
+  "requires_kore": ">=0.1.20 <0.3.0",
+  "lifecycle": "lazy",
+  "idle_timeout_s": 300,
+  "depth_level": "production",
+  "entry": "bin/panel-app",
+  "capabilities": [
+    "panel-app:ui"
+  ],
+  "triggers": [
+    "invoke:manifest",
+    "invoke:tokens",
+    "invoke:messages",
+    "invoke:config.get",
+    "invoke:config.set",
+    "invoke:health",
+    "invoke:client.info"
+  ],
+  "resources": {
+    "memory_mb": 12,
+    "cpu_quota": "10%",
+    "pids_max": 32
+  },
+  "depends_on": [],
+  "conflicts": [],
+  "scenario_tags": [
+    "ops"
+  ],
+  "presets": [],
+  "size_bytes": 1473349,
+  "requires_root": false,
+  "store_visibility": "public"
+}
