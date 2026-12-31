@@ -211,8 +211,10 @@ Future<void> main() async {
             transport,
       );
       await controller.bootstrap();
-      await controller.loadOverview('a');
       await tester.pumpWidget(KoreAppRoot(controller: controller));
+      await tester.pumpAndSettle();
+      await controller.loadOverview('a');
+      await tester.pump();
     });
 
     goldenTest('more-$tag', size, (tester) async {
