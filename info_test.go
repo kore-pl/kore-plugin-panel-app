@@ -75,6 +75,9 @@ func TestInfoJSONShape(t *testing.T) {
 	if !regexp.MustCompile(`^\d+\.\d+\.\d+$`).MatchString(info.Version) {
 		t.Fatalf("version = %q，必须是 SemVer", info.Version)
 	}
+	if info.Version != "0.1.1" {
+		t.Fatalf("version = %q，期望 0.1.1", info.Version)
+	}
 	if info.Protocol != pluginapi.Protocol {
 		t.Fatalf("protocol = %q，期望 %q", info.Protocol, pluginapi.Protocol)
 	}

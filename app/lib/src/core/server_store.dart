@@ -31,7 +31,7 @@ abstract class ServerStore {
     if (servers.any((item) => item.id == config.id)) {
       throw const FormatException('这个编号已被使用，请换一个编号');
     }
-    if (servers.any((item) => normalizeBaseUrl(item.baseUrl) == normalized)) {
+    if (servers.any((item) => originOf(item.baseUrl) == originOf(normalized))) {
       throw const FormatException('该服务器地址已在列表中，请直接编辑已有服务器');
     }
     final next = [
@@ -64,7 +64,7 @@ abstract class ServerStore {
     final urlError = ServerConfig.validateBaseUrl(normalized);
     if (urlError != null) throw FormatException(urlError);
     if (servers.any(
-      (item) => item.id != id && normalizeBaseUrl(item.baseUrl) == normalized,
+      (item) => item.id != id && originOf(item.baseUrl) == originOf(normalized),
     )) {
       throw const FormatException('该服务器地址已属于另一台服务器，请填写其它地址');
     }
@@ -132,7 +132,14 @@ class SharedPrefsServerStore extends ServerStore {
       return decoded
           .whereType<Map<String, dynamic>>()
           .map(ServerConfig.fromJson)
-          .where((item) => item.id.isNotEmpty && item.baseUrl.isNotEmpty)
+          // 损坏条目（非法 origin / 编号 / 名称）在启动时自愈剔除，避免探测崩溃。
+          .where(
+            (item) =>
+                ServerConfig.validateId(item.id) == null &&
+                ServerConfig.validateLabel(item.label) == null &&
+                ServerConfig.validateBaseUrl(item.baseUrl) == null &&
+                originOf(item.baseUrl).isNotEmpty,
+          )
           .toList();
     } catch (_) {
       return const [];

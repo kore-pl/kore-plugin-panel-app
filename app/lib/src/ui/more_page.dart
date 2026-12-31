@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_controller.dart';
+import '../core/kore_api.dart';
 import 'health_page.dart';
 import 'logs_page.dart';
 import 'settings_page.dart';
+import 'unsupported_pages_page.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -74,6 +76,20 @@ class MorePage extends StatelessWidget {
                   ),
                 ),
               ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.open_in_new, size: 21),
+                title: const Text('未支持的页面'),
+                subtitle: const Text('查看原因并在系统浏览器打开 Web 面板'),
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: () => onOpenSubPage(
+                  UnsupportedPagesPage(
+                    controller: controller,
+                    serverId: serverId,
+                    onNeedLogin: onOpenServers,
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -125,7 +141,7 @@ class MorePage extends StatelessWidget {
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  'v1 支持概览、插件、商店、监控、日志、健康、设置共 7 页；其余管理功能请在系统浏览器打开当前服务器的 Web 面板使用。',
+                  'App ${KoreApi.currentVersion} · v1 支持 7 页；其余 38 页的原因与 Web 面板入口请见「未支持的页面」。',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),

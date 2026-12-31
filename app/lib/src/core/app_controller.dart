@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import 'kore_api.dart';
+import 'contract_hashes.dart';
 import 'models.dart';
 import 'page_models.dart';
 import 'server_store.dart';
 import 'session_store.dart';
 import 'theme_store.dart';
+import 'web_fallback.dart';
 
 part 'app_controller_pages.dart';
 
@@ -25,6 +27,7 @@ class AppController extends ChangeNotifier {
   final SessionStore sessionStore;
   final ThemeStore themeStore;
   final TransportFactory transportFactory;
+  final WebFallbackLauncher webLauncher;
 
   List<ServerConfig> servers = const [];
   String? activeServerId;
@@ -39,8 +42,10 @@ class AppController extends ChangeNotifier {
     required this.sessionStore,
     ThemeStore? themeStore,
     TransportFactory? transportFactory,
+    WebFallbackLauncher? webLauncher,
   }) : themeStore = themeStore ?? MemoryThemeStore(),
-       transportFactory = transportFactory ?? _defaultTransport;
+       transportFactory = transportFactory ?? _defaultTransport,
+       webLauncher = webLauncher ?? const WebFallbackLauncher();
 
   ServerRuntime? runtimeOf(String serverId) => _runtime[serverId];
 
@@ -99,12 +104,16 @@ class AppController extends ChangeNotifier {
 
     await Future.wait(
       servers.map((server) async {
-        final session = await sessionStore.load(server.origin);
-        final runtime = _runtime[server.id];
-        if (session != null &&
-            runtime != null &&
-            session.origin == server.origin) {
-          runtime.session = session;
+        try {
+          final session = await sessionStore.load(server.origin);
+          final runtime = _runtime[server.id];
+          if (session != null &&
+              runtime != null &&
+              session.origin == server.origin) {
+            runtime.session = session;
+          }
+        } catch (_) {
+          // 单台会话读取失败不影响其它服务器启动。
         }
       }),
     );
@@ -142,6 +151,11 @@ class AppController extends ChangeNotifier {
         runtime.statusMessage = error.userMessage;
         notifyListeners();
       }
+    } catch (_) {
+      if (_runtime[serverId] == null) return;
+      runtime.status = ServerStatus.offline;
+      runtime.statusMessage = '连接检测失败，请检查服务器地址或稍后重试';
+      notifyListeners();
     }
   }
 
@@ -174,12 +188,13 @@ class AppController extends ChangeNotifier {
     if (old == null) return;
     final newUrl = baseUrl == null ? null : normalizeBaseUrl(baseUrl);
     final originChanged = newUrl != null && originOf(newUrl) != old.origin;
+    // 先让校验与持久化通过，再清旧会话；重复地址等失败不能误删凭据。
+    servers = await serverStore.update(id, label: label, baseUrl: baseUrl);
     if (originChanged) {
       await sessionStore.clear(old.origin);
       _runtime[id]?.session = null;
       _runtime[id]?.clearPages();
     }
-    servers = await serverStore.update(id, label: label, baseUrl: baseUrl);
     notifyListeners();
     await _probe(id);
   }
@@ -277,15 +292,37 @@ class AppController extends ChangeNotifier {
       final manifest = await api.manifest();
       if (manifest.uiContract != KoreApi.uiContract) {
         runtime.status = ServerStatus.incompatible;
-        runtime.manifestError =
-            '面板契约不兼容：服务器提供 ${manifest.uiContract.isEmpty ? '（未声明）' : manifest.uiContract}，本客户端实现 ${KoreApi.uiContract}。请升级 App 或服务器插件。';
+        runtime.manifestError = manifestContractHint(
+          manifest.uiContract,
+          KoreApi.uiContract,
+        );
         notifyListeners();
         return false;
       }
-      if (!_versionAtLeast(api.appVersion, manifest.minClientVersion)) {
+      if (!contractVersionAtLeast(api.appVersion, manifest.minClientVersion)) {
         runtime.status = ServerStatus.incompatible;
-        runtime.manifestError =
-            'App 版本过低：插件要求 ≥ ${manifest.minClientVersion}，当前 ${api.appVersion}。请升级 App 后重试。';
+        runtime.manifestError = manifestVersionHint(
+          manifest.minClientVersion,
+          api.appVersion,
+        );
+        notifyListeners();
+        return false;
+      }
+      final hashError = manifestHashError(
+        tokensHash: manifest.tokensHash,
+        messagesHash: manifest.messagesHash,
+        subsetHash: manifest.subsetHash,
+      );
+      if (hashError != null) {
+        runtime.status = ServerStatus.incompatible;
+        runtime.manifestError = manifestHashHint(hashError);
+        notifyListeners();
+        return false;
+      }
+      final dataError = manifestDataError(manifest.unsupported);
+      if (dataError != null) {
+        runtime.status = ServerStatus.incompatible;
+        runtime.manifestError = manifestDataHint(dataError);
         notifyListeners();
         return false;
       }
@@ -300,15 +337,9 @@ class AppController extends ChangeNotifier {
         await _markNeedsLogin(serverId, message: '会话已过期，请重新登录');
         return false;
       }
-      final missing =
-          error.isNotFound ||
-          error.status == 501 ||
-          error.code == 'E_UNSUPPORTED' ||
-          error.code == 'E_METHOD_NOT_FOUND' ||
-          error.message.contains('panel-app');
-      if (missing) {
+      if (isManifestMissing(error)) {
         runtime.status = ServerStatus.incompatible;
-        runtime.manifestError = '该服务器未安装 App 面板插件（panel-app），请先在服务器上安装';
+        runtime.manifestError = manifestInstallHint();
         runtime.statusMessage = runtime.manifestError;
       } else if (!quiet) {
         runtime.manifestError = error.userMessage;
@@ -362,25 +393,5 @@ class AppController extends ChangeNotifier {
 
   /// 语义化版本比较：candidate >= minimum；缺最低版本时不拦。
   static bool versionAtLeast(String candidate, String minimum) =>
-      _versionAtLeast(candidate, minimum);
-}
-
-bool _versionAtLeast(String candidate, String minimum) {
-  (int, int, int)? parse(String raw) {
-    final core = raw.trim().split('-').first;
-    final parts = core.split('.');
-    final major = int.tryParse(parts.first);
-    if (major == null) return null;
-    final minor = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-    final patch = parts.length > 2 ? int.tryParse(parts[2]) ?? 0 : 0;
-    return (major, minor, patch);
-  }
-
-  final min = parse(minimum);
-  if (min == null) return true;
-  final cur = parse(candidate);
-  if (cur == null) return false;
-  if (cur.$1 != min.$1) return cur.$1 > min.$1;
-  if (cur.$2 != min.$2) return cur.$2 > min.$2;
-  return cur.$3 >= min.$3;
+      contractVersionAtLeast(candidate, minimum);
 }

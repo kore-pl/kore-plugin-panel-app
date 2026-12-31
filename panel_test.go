@@ -205,7 +205,7 @@ func TestConfigRequiresDataDir(t *testing.T) {
 func TestHealth(t *testing.T) {
 	plugin := newTestPlugin(t)
 	result := decodeResult[healthResult](t, invoke(t, plugin, pluginID+".health", ""))
-	if result.Status != "ready" || result.PluginID != pluginID || result.Version != "0.1.0" {
+	if result.Status != "ready" || result.PluginID != pluginID || result.Version != "0.1.1" {
 		t.Fatalf("health 基本字段 = %+v", result)
 	}
 	if result.Protocol != pluginapi.Protocol {
@@ -254,6 +254,9 @@ func TestClientInfo(t *testing.T) {
 	}
 	if result.LatestVersion != appClientVersion || result.MinPluginVersion != minAppPluginVersion {
 		t.Fatalf("版本字段 = %+v", result)
+	}
+	if result.LatestVersion != "0.1.1" || result.MinPluginVersion != "0.1.0" {
+		t.Fatalf("client.info 版本口径 = %+v，期望 latest_version=0.1.1 / min_plugin_version=0.1.0", result)
 	}
 	if result.Channel != appClientChannel {
 		t.Fatalf("channel = %q", result.Channel)

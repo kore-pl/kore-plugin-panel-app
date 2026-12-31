@@ -1,7 +1,7 @@
 {
   "id": "panel-app",
   "name": "App 管理面板",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "protocol": "kore.plugin.v1",
   "requires_kore": ">=0.1.20 <0.3.0",
   "lifecycle": "lazy",
@@ -31,7 +31,7 @@
     "ops"
   ],
   "presets": [],
-  "size_bytes": 1473349,
+  "size_bytes": 1473345,
   "requires_root": false,
   "store_visibility": "public"
 }

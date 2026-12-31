@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -28,7 +30,45 @@ void main() {
       normalizeBaseUrl('HTTP://Example.COM:8787///'),
       'http://example.com:8787',
     );
-    expect(originOf('https://example.com:443/kore/'), 'https://example.com');
+    expect(originOf('https://example.com:443/'), 'https://example.com');
+  });
+
+  test('baseUrl 仅允许完整 origin，拒绝路径与非 ASCII 域名', () {
+    for (final bad in [
+      'https://h/k1',
+      'https://h/k1?a=1',
+      'https://h/#/x',
+      'http://例え.jp',
+      'http://%E4%BE%8B.jp',
+    ]) {
+      expect(ServerConfig.validateBaseUrl(bad), isNotNull, reason: bad);
+    }
+    expect(ServerConfig.validateBaseUrl('http://例え.jp'), contains('punycode'));
+    expect(normalizeBaseUrl('http://[::1]:8787'), 'http://[::1]:8787');
+    expect(originOf('http://[::1]:8787'), 'http://[::1]:8787');
+    expect(originOf('http://bad/path'), isEmpty);
+  });
+
+  test('按 origin 判重并自愈损坏条目', () async {
+    final store = await makeStore();
+    await store.add(
+      const ServerConfig(id: 's1', label: '一', baseUrl: 'https://h'),
+    );
+    await expectLater(
+      store.add(
+        const ServerConfig(id: 's2', label: '二', baseUrl: 'https://h/k2'),
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    SharedPreferences.setMockInitialValues({
+      ServerStore.serversKey: jsonEncode([
+        {'id': 's1', 'label': '正常', 'baseUrl': 'http://127.0.0.1:8787'},
+        {'id': 's2', 'label': '路径', 'baseUrl': 'http://127.0.0.1:8788/x'},
+        {'id': 'BAD', 'label': '坏编号', 'baseUrl': 'http://127.0.0.1:8789'},
+      ]),
+    });
+    final loaded = await (await makeStore()).loadServers();
+    expect(loaded.map((item) => item.id), ['s1']);
   });
 
   test('增删改与激活持久化到 SharedPreferences', () async {

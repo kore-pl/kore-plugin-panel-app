@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:kore_app/src/core/app_controller.dart';
+import 'package:kore_app/src/core/kore_api.dart';
 import 'package:kore_app/src/core/models.dart';
 import 'package:kore_app/src/core/page_models.dart';
 import 'package:kore_app/src/core/server_store.dart';
@@ -13,7 +14,7 @@ const urlA = 'http://127.0.0.1:8787';
 const urlB = 'http://127.0.0.1:8788';
 
 AppController makeController({
-  required FakeTransport transport,
+  required KoreTransport transport,
   List<ServerConfig>? servers,
   String? activeId,
   MemorySessionStore? sessions,
@@ -231,7 +232,15 @@ void main() {
     await controller.bootstrap();
 
     expect(controller.statusOf('a'), ServerStatus.incompatible);
-    expect(controller.runtimeOf('a')?.manifestError, contains('未安装 App 面板插件'));
+    expect(
+      controller.runtimeOf('a')?.manifestError,
+      contains('未安装或未启用 App 面板插件'),
+    );
+    expect(controller.runtimeOf('a')?.manifestError, contains('kored install'));
+    expect(
+      controller.runtimeOf('a')?.manifestError,
+      contains('>=0.1.20 <0.3.0'),
+    );
     expect(controller.statusOf('b'), ServerStatus.incompatible);
     expect(controller.runtimeOf('b')?.manifestError, contains('契约不兼容'));
   });

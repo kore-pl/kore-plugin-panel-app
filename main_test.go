@@ -21,7 +21,7 @@ func testConfig(t *testing.T) config {
 	t.Helper()
 	return config{
 		id:           pluginID,
-		version:      "0.1.0",
+		version:      "0.1.1",
 		requiresKore: ">=0.1.20 <0.2.0",
 		capabilities: []string{"panel-app:ui"},
 		dataDir:      t.TempDir(),

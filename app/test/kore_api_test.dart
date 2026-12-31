@@ -205,6 +205,101 @@ void main() {
     expect(AppController.versionAtLeast('1.0.0', '1.1.0'), isFalse);
     expect(AppController.versionAtLeast('1.0.0', ''), isTrue);
     expect(KoreApi.uiContract, 'panel.ui.v1');
-    expect(KoreApi.currentVersion, '0.1.0');
+    expect(KoreApi.currentVersion, '0.1.1');
+  });
+
+  test('3xx 不跟随重定向，也不把 Cookie / CSRF 发往异源', () async {
+    final seen = <http.Request>[];
+    final client = MockClient((request) async {
+      seen.add(request);
+      return res(
+        302,
+        {'message': 'moved'},
+        headers: {
+          'location': 'https://evil.example/steal',
+          'set-cookie': 'kore_session=leak; Path=/',
+        },
+      );
+    });
+    final api = KoreApi(
+      base,
+      transport: HttpTransport(client: client),
+      session: ServerSession(
+        origin: base,
+        sessionCookie: 'secret-session',
+        csrfCookie: 'secret-csrf',
+        username: 'admin',
+        savedAtEpochSec: 1,
+      ),
+    );
+    await expectLater(
+      api.systemInfo(),
+      throwsA(
+        isA<KoreApiError>()
+            .having((e) => e.code, 'code', 'E_REDIRECT')
+            .having((e) => e.status, 'status', 302)
+            .having((e) => e.userMessage, 'message', contains('不自动跟随重定向')),
+      ),
+    );
+    expect(seen, hasLength(1));
+    expect(seen.single.url.toString(), startsWith(base));
+    KoreApiError? thrown;
+    try {
+      await api.systemInfo();
+    } on KoreApiError catch (error) {
+      thrown = error;
+    }
+    expect(thrown, isNotNull);
+    expect(thrown.toString(), isNot(contains('secret-session')));
+    expect(thrown.toString(), isNot(contains('secret-csrf')));
+    expect(thrown.toString(), isNot(contains('evil.example')));
+    expect(api.sessionCookie, 'secret-session');
+  });
+
+  test('响应体超过 4 MiB（Content-Length 或流式）→ E_PROTOCOL', () async {
+    final declaredClient = MockClient(
+      (_) async => http.Response(
+        '{}',
+        200,
+        headers: {
+          'content-length': '${HttpTransport.maxResponseBytes + 1}',
+          'content-type': 'application/json; charset=utf-8',
+        },
+      ),
+    );
+    await expectLater(
+      KoreApi(
+        base,
+        transport: HttpTransport(client: declaredClient),
+      ).systemInfo(),
+      throwsA(
+        isA<KoreApiError>()
+            .having((e) => e.code, 'code', 'E_PROTOCOL')
+            .having((e) => e.message, 'message', contains('4 MiB')),
+      ),
+    );
+
+    final chunks = List<List<int>>.generate(
+      9,
+      (_) => List<int>.filled(512 * 1024, 0x61),
+    );
+    final streamClient = MockClient.streaming(
+      (_, _) async => http.StreamedResponse(
+        Stream<List<int>>.fromIterable(chunks),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      ),
+    );
+    await expectLater(
+      KoreApi(
+        base,
+        transport: HttpTransport(client: streamClient),
+      ).systemInfo(),
+      throwsA(
+        isA<KoreApiError>()
+            .having((e) => e.code, 'code', 'E_PROTOCOL')
+            .having((e) => e.message, 'message', contains('4 MiB')),
+      ),
+    );
   });
 }

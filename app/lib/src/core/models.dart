@@ -1,27 +1,22 @@
-import 'dart:convert';
+import 'unsupported_page.dart';
+
+export 'unsupported_page.dart';
 
 /// 服务器连接状态：每台服务器独立维护，互不波及。
 enum ServerStatus { checking, online, needsLogin, offline, incompatible }
 
 extension ServerStatusText on ServerStatus {
-  String get label {
-    switch (this) {
-      case ServerStatus.checking:
-        return '检测中';
-      case ServerStatus.online:
-        return '在线';
-      case ServerStatus.needsLogin:
-        return '需要登录';
-      case ServerStatus.offline:
-        return '离线';
-      case ServerStatus.incompatible:
-        return '版本不兼容';
-    }
-  }
+  String get label => switch (this) {
+    ServerStatus.checking => '检测中',
+    ServerStatus.online => '在线',
+    ServerStatus.needsLogin => '需要登录',
+    ServerStatus.offline => '离线',
+    ServerStatus.incompatible => '版本不兼容',
+  };
 }
 
-/// 把地址归一成 `scheme://host[:port][/path]`，尾部不带 `/`。
-/// 只接受 http(s) 绝对地址，不允许账号口令；长度上限 512。
+/// 把地址归一成完整 origin `scheme://host[:port]`，尾部不带 `/`。
+/// 只接受 http(s) 根地址，不允许路径、账号口令、参数或片段；长度上限 512。
 String normalizeBaseUrl(String raw) {
   final text = raw.trim();
   if (text.isEmpty) {
@@ -44,28 +39,35 @@ String normalizeBaseUrl(String raw) {
       '服务器地址必须以 http:// 或 https:// 开头并包含主机名，例如 http://127.0.0.1:8787',
     );
   }
-  if (uri.userInfo.isNotEmpty || uri.hasQuery || uri.hasFragment) {
-    throw const FormatException('服务器地址不能包含账号口令、参数或 # 片段，请只填写服务地址');
+  final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+  final host = uri.host.toLowerCase();
+  if (host.contains('%') || host.codeUnits.any((code) => code > 0x7f)) {
+    throw const FormatException('域名请使用 ASCII 或 punycode 形式（如 xn--…）');
   }
-  var path = uri.path.replaceAll(RegExp(r'/+$'), '');
-  if (path.isNotEmpty && !path.startsWith('/')) {
-    path = '/$path';
+  if (uri.userInfo.isNotEmpty ||
+      uri.hasQuery ||
+      uri.hasFragment ||
+      path.isNotEmpty) {
+    throw const FormatException(
+      '请填服务器根地址，如 https://kore.example.com，不要带路径、参数或账号口令',
+    );
   }
   final port = uri.hasPort && uri.port != (scheme == 'https' ? 443 : 80)
       ? ':${uri.port}'
       : '';
-  return '$scheme://${uri.host.toLowerCase()}$port$path';
+  return '$scheme://${_hostText(host)}$port';
 }
 
 /// 会话分区键：按规范化 origin（scheme + host + port）隔离，绝不跨服务器复用。
 String originOf(String baseUrl) {
-  final uri = Uri.parse(normalizeBaseUrl(baseUrl));
-  final scheme = uri.scheme.toLowerCase();
-  final port = uri.hasPort && uri.port != (scheme == 'https' ? 443 : 80)
-      ? ':${uri.port}'
-      : '';
-  return '$scheme://${uri.host.toLowerCase()}$port';
+  try {
+    return normalizeBaseUrl(baseUrl);
+  } on FormatException {
+    return '';
+  }
 }
+
+String _hostText(String host) => host.contains(':') ? '[$host]' : host;
 
 /// 一台已保存的服务器。
 class ServerConfig {
@@ -276,7 +278,8 @@ class ManifestInfo {
   final String uiContract;
   final String minClientVersion;
   final List<String> pages;
-  final List<dynamic> unsupported;
+  final List<UnsupportedPage> unsupported;
+  final List<SupportedActivity> supportedActivities;
   final String tokensHash;
   final String messagesHash;
   final String subsetHash;
@@ -286,6 +289,7 @@ class ManifestInfo {
     required this.minClientVersion,
     required this.pages,
     required this.unsupported,
+    this.supportedActivities = const [],
     this.tokensHash = '',
     this.messagesHash = '',
     this.subsetHash = '',
@@ -304,7 +308,12 @@ class ManifestInfo {
             .where((e) => e.isNotEmpty)
             .toList() ??
         const [],
-    unsupported: json['unsupported'] as List<dynamic>? ?? const [],
+    unsupported: asList(json['unsupported'])
+        .map((e) => UnsupportedPage.fromJson(asMap(e)))
+        .toList(),
+    supportedActivities: asList(json['supported_activities'])
+        .map((e) => SupportedActivity.fromJson(asMap(e)))
+        .toList(),
     tokensHash: json['tokens_hash'] as String? ?? '',
     messagesHash: json['messages_hash'] as String? ?? '',
     subsetHash: json['subset_hash'] as String? ?? '',
@@ -379,14 +388,3 @@ Map<String, dynamic> asMap(dynamic value) =>
 
 List<dynamic> asList(dynamic value) =>
     value is List<dynamic> ? value : const [];
-
-/// 把任意 JSON 值转成可读字符串（错误体 detail 可能是对象或数组）。
-String detailText(dynamic value) {
-  if (value == null) return '';
-  if (value is String) return value;
-  try {
-    return jsonEncode(value);
-  } catch (_) {
-    return value.toString();
-  }
-}

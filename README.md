@@ -45,6 +45,7 @@ App v1 支持 **7 页 + 登录 + 多服务器管理**，其余 **38 页**逐项�
 不支持的 38 页在 `manifest.unsupported[]` 里带 `reasons`（原因 id）、`reason_text`（人话原因）
 与 `web_path`（Web 面板回退 hash 路由，如 `#/sites/sites?section=sites`）。App 必须显示原因与
 「在 Web 面板中打开」链接（用系统浏览器打开当前服务器的 Web 面板地址），**不静默隐藏**。
+0.1.1 App 支持未支持页原因 + Web 回退入口、远程明文 HTTP 警示与契约哈希比对。
 子集清单的唯一真源是 `contract/panel-ui/v1/app-subset.json`。
 
 ## 多服务器边界
@@ -81,7 +82,7 @@ App v1 支持 **7 页 + 登录 + 多服务器管理**，其余 **38 页**逐项�
 | `make build` | 产出 `bin/panel-app`（`CGO_ENABLED=0` + `GOWORK=off` + `GOAMD64=v1` + `-trimpath -buildvcs=false -s -w`） |
 | `make check` | gofmt（有输出即失败）→ `go vet` → `go test -timeout 200s ./...` → `make race` |
 | `make race` | 对 `./tests/boundary/...` 跑 `-race`（需 cgo） |
-| `make dist` | 打包 `dist/panel-app-0.1.0.tar.gz` + `.sha256`；包内首条目 `info.json`，含 `manifest.json` / `bin/panel-app` / `contract/` / `SHA256SUMS` |
+| `make dist` | 打包 `dist/panel-app-0.1.1.tar.gz` + `.sha256`；包内首条目 `info.json`，含 `manifest.json` / `bin/panel-app` / `contract/` / `SHA256SUMS` |
 | `make clean` | 删除 `bin/` / `dist/` / `go.work.sum` |
 
 `make dist` 位级可复现：条目固定、mtime / owner / group / mode 归一、`gzip -9n`；同一源码连跑两次 sha256 必须一致。`size_bytes` 由 `scripts/package.sh` 收敛并回写 `info.json`。
@@ -127,7 +128,7 @@ kore-plugin-panel-app/
 - **行为准则**：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 - **兼容性**：`protocol: kore.plugin.v1` · `requires_kore: >=0.1.20 <0.3.0` · `lifecycle: lazy` · 深度等级 `production`。
 - **验证方式**：本地 `make check` 优先（GitHub CI 只手动触发，Gitea CI 按版本 tag 触发；发布前 `make dist` 连跑两次核对 sha 一致）。
-- **发布产物**：`make dist` → `dist/panel-app-0.1.0.tar.gz` + `.sha256`（位级可复现，连跑两次 sha 相同）。
+- **发布产物**：`make dist` → `dist/panel-app-0.1.1.tar.gz` + `.sha256`（位级可复现，连跑两次 sha 相同）。
 - **相关仓库**：[索引 kore-plugins](https://github.com/kore-pl/kore-plugins) · [协议文档](https://github.com/kore-pl/kore/blob/main/docs/PLUGIN-PROTOCOL.md) · [SDK 指南](https://github.com/kore-pl/kore/blob/main/docs/PLUGIN-SDK.md)
 - **ADR**：[ADR-0082 App 客户端插件与多服务器管理](https://github.com/kore-pl/kore/blob/main/docs/DECISIONS/0082-app-client-plugin.md)
 

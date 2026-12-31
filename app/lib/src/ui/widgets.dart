@@ -360,3 +360,40 @@ Future<bool> koreConfirm(
   );
   return result ?? false;
 }
+
+/// 安全警示条：说明风险与可执行的收敛建议，不阻断当前操作。
+class KoreWarningBox extends StatelessWidget {
+  final String message;
+
+  const KoreWarningBox({super.key, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = KoreTokens.warning(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: KoreTokens.bg2(context),
+        borderRadius: BorderRadius.circular(KoreTokens.radiusControl),
+        border: Border.all(color: color.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber_outlined, size: 17, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.5,
+                color: KoreTokens.text1(context),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

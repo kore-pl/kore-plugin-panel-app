@@ -6,6 +6,7 @@ import 'package:kore_app/src/core/page_models.dart';
 import 'package:kore_app/src/core/server_store.dart';
 import 'package:kore_app/src/core/session_store.dart';
 import 'package:kore_app/src/core/theme_store.dart';
+import 'package:kore_app/src/core/web_fallback.dart';
 import 'package:kore_app/src/ui/app_root.dart';
 import 'package:kore_app/src/ui/login_page.dart';
 import 'package:kore_app/src/ui/servers_page.dart';
@@ -15,11 +16,15 @@ import 'helpers/fake_transport.dart';
 const urlA = 'http://127.0.0.1:8787';
 const urlB = 'http://127.0.0.1:8788';
 
-AppController makeController(FakeTransport transport) => AppController(
+AppController makeController(
+  FakeTransport transport, {
+  WebFallbackLauncher? webLauncher,
+}) => AppController(
   serverStore: MemoryServerStore(),
   sessionStore: MemorySessionStore(),
   themeStore: MemoryThemeStore(),
   transportFactory: (_, {timeout = const Duration(seconds: 15)}) => transport,
+  webLauncher: webLauncher,
 );
 
 Future<void> addServerViaSheet(
@@ -228,5 +233,68 @@ void main() {
     installServerRoutes(transport, urlA, sid: 'sid-A', csrf: 'csrf-A');
     await controller.loadLogs(serverId);
     expect(controller.currentPage<LogsData>('logs')?.data?.pluginReady, isTrue);
+  });
+
+  Future<void> enterUnsupportedPage(
+    WidgetTester tester,
+    WebFallbackLauncher launcher,
+  ) async {
+    final transport = FakeTransport();
+    installServerRoutes(transport, urlA, sid: 'sid-A', csrf: 'csrf-A');
+    final controller = makeController(transport, webLauncher: launcher);
+    await controller.addServer('主机 A', urlA);
+    await tester.pumpWidget(KoreAppRoot(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('login-password')),
+      'secret',
+    );
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('更多'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('未支持的页面'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('未支持的页面显示原因并安全打开同源 Web 面板', (tester) async {
+    prepareView(tester);
+    final opened = <Uri>[];
+    final copied = <String>[];
+    final launcher = WebFallbackLauncher(
+      opener: (uri) async {
+        opened.add(uri);
+        return true;
+      },
+      clipboard: (text) async {
+        copied.add(text);
+      },
+    );
+    await enterUnsupportedPage(tester, launcher);
+
+    expect(find.text('网站'), findsOneWidget);
+    expect(find.textContaining('需要富文本 / 代码编辑器'), findsOneWidget);
+    expect(find.text('该链接不受支持'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('web-open-sites')));
+    await tester.pumpAndSettle();
+    expect(opened.single.toString(), '$urlA/#/sites/sites?section=sites');
+    expect(copied, isEmpty);
+  });
+
+  testWidgets('浏览器打开失败时复制链接并提示', (tester) async {
+    prepareView(tester);
+    final copied = <String>[];
+    final launcher = WebFallbackLauncher(
+      opener: (_) async => false,
+      clipboard: (text) async {
+        copied.add(text);
+      },
+    );
+    await enterUnsupportedPage(tester, launcher);
+
+    await tester.tap(find.byKey(const ValueKey('web-open-sites')));
+    await tester.pumpAndSettle();
+    expect(copied.single, '$urlA/#/sites/sites?section=sites');
+    expect(find.text('无法打开浏览器，已复制链接'), findsOneWidget);
   });
 }

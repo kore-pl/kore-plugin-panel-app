@@ -110,8 +110,8 @@ func TestBoundaryInfoJSONContract(t *testing.T) {
 	if info.ID != "panel-app" {
 		t.Fatalf("info.json.id=%q，期望 panel-app", info.ID)
 	}
-	if info.Version != "0.1.0" {
-		t.Fatalf("info.json.version=%q，期望 0.1.0", info.Version)
+	if info.Version != "0.1.1" {
+		t.Fatalf("info.json.version=%q，期望 0.1.1", info.Version)
 	}
 	if info.Protocol != pluginapi.Protocol {
 		t.Fatalf("info.json.protocol=%q，期望 %q", info.Protocol, pluginapi.Protocol)

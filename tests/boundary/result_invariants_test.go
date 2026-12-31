@@ -167,7 +167,7 @@ func TestBoundaryResultInvariants(t *testing.T) {
 		DataDirReady    bool   `json:"data_dir_ready"`
 	}
 	decodeResult(t, raw["health"], &health)
-	if health.Status != "ready" || health.PluginID != "panel-app" || health.Version != "0.1.0" ||
+	if health.Status != "ready" || health.PluginID != "panel-app" || health.Version != "0.1.1" ||
 		health.Protocol != "kore.plugin.v1" || health.UIContract != "panel.ui.v1" ||
 		health.APIContract != "kore.http.v1" || health.TokensHash != tokensHash ||
 		health.MessagesHash != messagesHash || health.Pages != 7 ||
@@ -193,7 +193,7 @@ func TestBoundaryResultInvariants(t *testing.T) {
 		Note string `json:"note"`
 	}
 	decodeResult(t, raw["client.info"], &clientInfo)
-	if clientInfo.PluginID != "panel-app" || clientInfo.LatestVersion != "0.1.0" ||
+	if clientInfo.PluginID != "panel-app" || clientInfo.LatestVersion != "0.1.1" ||
 		clientInfo.Channel != "stable" || clientInfo.MinPluginVersion != "0.1.0" ||
 		clientInfo.Artifacts == nil || len(clientInfo.Artifacts) != 0 ||
 		strings.TrimSpace(clientInfo.Note) == "" {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_controller.dart';
+import '../core/kore_api.dart';
 import '../core/page_models.dart';
 import 'home_shell.dart';
 import 'theme.dart';
@@ -53,6 +54,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 Text('当前服务器', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 6),
                 const Divider(),
+                KoreInfoRow(
+                  label: 'App 版本',
+                  value: 'Kore ${KoreApi.currentVersion}',
+                ),
                 KoreInfoRow(label: '名称', value: config?.label ?? '未知'),
                 KoreInfoRow(label: '地址', value: config?.baseUrl ?? '未知'),
                 KoreInfoRow(

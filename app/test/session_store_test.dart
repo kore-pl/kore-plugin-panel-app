@@ -39,7 +39,7 @@ void main() {
   });
 
   test('同一 origin 的端口与默认端口归一', () {
-    expect(originOf('HTTPS://Example.COM:443/a/'), 'https://example.com');
+    expect(originOf('HTTPS://Example.COM:443/'), 'https://example.com');
     expect(originOf('http://example.com:80'), 'http://example.com');
     expect(originOf('http://example.com:8080/'), 'http://example.com:8080');
   });

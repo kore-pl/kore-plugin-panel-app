@@ -112,6 +112,10 @@ class _ServerFormSheetState extends State<ServerFormSheet> {
                 onChanged: (_) => setState(() => _urlError = null),
                 onSubmitted: (_) => _submit(),
               ),
+              if (_urlError == null && isRemotePlainHttp(_url.text)) ...[
+                const SizedBox(height: 10),
+                KoreWarningBox(message: remotePlainHttpWarning),
+              ],
               if (_formError != null) ...[
                 const SizedBox(height: 10),
                 Row(

@@ -5,6 +5,23 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-31
+
+### 变更
+
+- 版本线与 App 客户端 0.1.1 对齐：`info.json.version` / `manifest.json.version` /
+  `panel-app.client.info.latest_version` 同步到 `0.1.1`（与 `app/pubspec.yaml` 同版本线、同 tag）。
+- 保持向后兼容：`contract.go.minClientVersion` 与 `minAppPluginVersion` 维持 `0.1.0`，
+  0.1.1 App 仍可连接 0.1.0 插件；内嵌契约四文件未改，三哈希（tokens / messages / subset）与
+  0.1.0 一致。插件方法面与对外字段不变，无破坏性变更。
+- 同版本线 App 侧（源码在 `app/`）补齐架构评审 P0/P1 项：不支持页原因 + 「在 Web 面板中打开」
+  回退入口（系统浏览器外开、同源 `#/` 校验）、远程明文 HTTP 警示与 HTTPS 反代建议、
+  `tokens_hash` / `messages_hash` / `subset_hash` 契约哈希比对、未装 / 版本不匹配的
+  `kore-plugins` 商店与 `kored install` 可执行指引、`base_url` 仅接收完整 origin、
+  禁用 HTTP 重定向防凭据跨源、编辑失败不再误清旧会话。
+- 同步版本断言（`info_test.go` / `panel_test.go` / `tests/boundary/`）与 README / CONTRIBUTING /
+  SECURITY 的版本口径；`dist/panel-app-0.1.1.tar.gz` 由 `make dist` 确定性打包并回填 `size_bytes`。
+
 ## [0.1.0] - 2026-12-31
 
 ### 新增
@@ -37,5 +54,6 @@
 - 推送通知、生物识别解锁、证书 pin、WebView 嵌入、跨源代理 / CORS、离线缓存管理数据、
   插件贡献 UI、服务端多机聚合 / 统一编排（G-11「集群 / 多机」仍不做）。
 
-[Unreleased]: https://github.com/kore-pl/kore-plugin-panel-app/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kore-pl/kore-plugin-panel-app/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/kore-pl/kore-plugin-panel-app/releases/tag/v0.1.1
 [0.1.0]: https://github.com/kore-pl/kore-plugin-panel-app/releases/tag/v0.1.0

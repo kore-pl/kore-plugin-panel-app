@@ -112,6 +112,12 @@ void installServerRoutes(
   String version = '0.2.0',
   String uiContract = 'panel.ui.v1',
   String minClientVersion = '0.1.0',
+  String tokensHash =
+      '32dabe3a11f4c09e7221bfb5db028315f3c3c5aec32e377d385385197d675999',
+  String messagesHash =
+      'a494981625a1a97f49b6a5d3559796d4e636946a9568a1b0f745b63036fd7e22',
+  String subsetHash =
+      '4216c8862318677b4de8cc1fb5399c6a9adcaa4dc7b6ce611c4d27073b1b4ea0',
   bool panelAppInstalled = true,
   bool logsEnabled = true,
   bool monitorEnabled = true,
@@ -288,10 +294,31 @@ void installServerRoutes(
         'settings',
         'health',
       ],
-      'unsupported': [],
-      'tokens_hash': 'abc',
-      'messages_hash': 'def',
-      'subset_hash': 'ghi',
+      'supported_activities': [
+        {'id': 'login', 'title': '登录', 'note': '复用标准 kore 登录'},
+        {'id': 'servers', 'title': '多服务器管理', 'note': '清单只存设备本地'},
+      ],
+      'unsupported': [
+        {
+          'id': 'sites',
+          'title_key': 'nav.sites',
+          'title_fallback': '网站',
+          'reasons': ['rich-editor', 'multi-step-destructive'],
+          'reason_text': ['需要富文本 / 代码编辑器', '需要多步破坏性操作确认链'],
+          'web_path': '#/sites/sites?section=sites',
+        },
+        {
+          'id': 'unsafe',
+          'title_key': 'nav.unsafe',
+          'title_fallback': '异常链接',
+          'reasons': ['mobile-pages'],
+          'reason_text': ['移动端 v1 未做该页面'],
+          'web_path': '//evil.example/steal',
+        },
+      ],
+      'tokens_hash': tokensHash,
+      'messages_hash': messagesHash,
+      'subset_hash': subsetHash,
     });
   });
   transport.on(

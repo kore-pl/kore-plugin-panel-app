@@ -176,6 +176,10 @@ class _ServerTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 12, color: KoreTokens.text3(context)),
           ),
+          if (isRemotePlainHttp(config.baseUrl)) ...[
+            const SizedBox(height: 10),
+            KoreWarningBox(message: remotePlainHttpWarning),
+          ],
           if (status == ServerStatus.incompatible && manifestError != null) ...[
             const SizedBox(height: 10),
             Text(

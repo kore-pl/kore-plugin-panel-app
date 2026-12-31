@@ -68,7 +68,7 @@ type clientInfoResult struct {
 
 const (
 	// appClientVersion 是 App 客户端的最新版本；与插件同一版本线（ADR-0082 Q1）。
-	appClientVersion = "0.1.0"
+	appClientVersion = "0.1.1"
 	// appClientChannel 是发布通道；v1 只有 stable。
 	appClientChannel = "stable"
 	// minAppPluginVersion 是 App 要求的最低插件版本，与 minClientVersion 对称。

@@ -144,6 +144,10 @@ class _LoginPageState extends State<LoginPage> {
                     '会话只保存在这台服务器的名下，不会带到其它服务器。',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  if (isRemotePlainHttp(widget.server.baseUrl)) ...[
+                    const SizedBox(height: 10),
+                    KoreWarningBox(message: remotePlainHttpWarning),
+                  ],
                   const SizedBox(height: 24),
                   KoreCard(
                     padding: const EdgeInsets.all(20),
